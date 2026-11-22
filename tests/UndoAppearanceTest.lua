@@ -199,6 +199,15 @@ assert(#reverts == 1, "undid a queued illusion")
 assert(reverts[1].option == Enum.TransmogOutfitSlotOption.MainHand,
     "reverted the weapon option the slot names")
 
+selectedSlot = {
+    transmogLocation = illusionLocation,
+    currentOptionInfo = { type = Enum.TransmogOutfitSlotOption.MainHand },
+}
+reverts = {}
+click(illusionCard)
+assert(#reverts == 1 and reverts[1].option == Enum.TransmogOutfitSlotOption.MainHand,
+    "reverted the option the slot names on WoW Forever")
+
 -- Hiding the slot instead. An illusion's entries carry their own source rather
 -- than standing for a visual, here as everywhere else.
 

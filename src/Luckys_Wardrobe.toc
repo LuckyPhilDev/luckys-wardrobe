@@ -1,4 +1,4 @@
-## Interface: 120100, 120105
+## Interface: 120100, 120105, 16001
 ## Title: Lucky's Wardrobe
 ## Notes: Plan, track, and browse transmog collections.
 ## Version: 1.14.1
@@ -14,16 +14,16 @@ Strings.lua
 Defaults.lua
 Utils.lua
 Perf.lua
-Data\ExtraSetsData.lua
-Data\ClothSets.lua
-Data\LeatherSets.lua
-Data\MailSets.lua
-Data\PlateSets.lua
-Data\EnsembleSets.lua
-Data\AppearanceColours.lua
-Data\AppearanceCoverage.lua
-Data\SetModels.lua
-Data\TierTokens.lua
+Data\ExtraSetsData.lua [AllowLoadGameType standard]
+Data\ClothSets.lua [AllowLoadGameType standard]
+Data\LeatherSets.lua [AllowLoadGameType standard]
+Data\MailSets.lua [AllowLoadGameType standard]
+Data\PlateSets.lua [AllowLoadGameType standard]
+Data\EnsembleSets.lua [AllowLoadGameType standard]
+Data\AppearanceColours.lua [AllowLoadGameType standard]
+Data\AppearanceCoverage.lua [AllowLoadGameType standard]
+Data\SetModels.lua [AllowLoadGameType standard]
+Data\TierTokens.lua [AllowLoadGameType standard]
 domain\Colours.lua
 domain\Classes.lua
 domain\SetSources.lua

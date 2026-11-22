@@ -57,6 +57,7 @@ LuckysWardrobe.Strings = LuckyStrings.New("LuckysWardrobe.Strings", {
             tooltips = "Tooltips",
             transmog = "Transmog",
             setTracker = "Set Tracker",
+            notOnForever = "Not on WoW Forever",
         },
         sections = {
             qualityOfLife = "Quality of Life",

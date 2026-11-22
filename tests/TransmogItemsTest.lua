@@ -21,6 +21,7 @@ local madeOf, coverage = {}, {}
 -- narrows a grid to it. An appearance with no entry is not made of it.
 local inPickedColour = {}
 LuckysWardrobe.Colours = {
+    HasData = function() return true end,
     PRESETS = { { key = "green", shades = { { 40, 160, 60 } } } },
     Target = function(preset) return preset.shades end,
     Rank = function(visualID) return inPickedColour[visualID] end,

@@ -15,9 +15,11 @@ LuckysWardrobe.UndoAppearance = {}
 local UndoAppearance = LuckysWardrobe.UndoAppearance
 local db
 
--- Armour slots carry no weapon or sheathe variants, and a weapon slot names its
--- own, so the option comes off the slot the transmogrifier has selected.
+-- The option comes off the slot the transmogrifier has selected. WoW Forever
+-- renamed the weapon option to a plain option, since its armour slots carry them too.
 local function slotOption(slotData)
+    local option = slotData.currentOptionInfo
+    if option then return option.type end
     local weaponOption = slotData.currentWeaponOptionInfo
     return weaponOption and weaponOption.weaponOption or Enum.TransmogOutfitSlotOption.None
 end

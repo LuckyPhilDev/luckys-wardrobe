@@ -67,6 +67,10 @@ Find the sets you can still finish, and hear about it the moment a piece drops.
 - **Minimap button** Left-click for your saved outfits, shift-click for the sets you can finish where you are standing, right-click for settings, drag to reposition. It also lists itself in panel addons such as Titan Panel.
 - **A welcome note** A hello at your first login with the Discord address. `/wardrobe welcome` brings it back any time.
 
+### WoW Forever
+
+Lucky's Wardrobe loads on WoW Forever. The Extra Sets tabs, the colour filters, the Set Tracker, tier token tooltips and the Class Sets window need retail's set data or the Adventure Guide, so they are switched off there and listed last in settings under **Not on WoW Forever**.
+
 ## Installation
 
 Install from [CurseForge](https://www.curseforge.com/wow/addons/luckys-wardrobe), or place the `Luckys_Wardrobe` folder in `World of Warcraft/_retail_/Interface/AddOns/`.

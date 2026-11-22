@@ -14,6 +14,8 @@ function LuckysWardrobe.OpenOutfits()
 end
 
 local function initialize()
+    -- WoW Forever has no Encounter Journal, and the bundled set data is retail's, which it does not load.
+    local mainline = LuckyUtils.IsMainline()
     LuckysWardrobeDB = LuckysWardrobeDB or {}
     LuckyUtils.ApplyDefaults(LuckysWardrobeDB, LuckysWardrobe.DB_DEFAULTS)
     LuckysWardrobe.DevLog = LuckyLog:New(LuckysWardrobe.Strings.addon.prefix, function()
@@ -27,26 +29,32 @@ local function initialize()
     LuckysWardrobe.WardrobeKeys:Init()
     LuckysWardrobe.SetSearch:Init()
     LuckysWardrobe.SetsBrowser:Init()
-    LuckysWardrobe.ExtraSetsCatalog:Init()
-    LuckysWardrobe.ExtraSets:Init()
+    if mainline then
+        LuckysWardrobe.ExtraSetsCatalog:Init()
+        LuckysWardrobe.ExtraSets:Init()
+    end
     LuckysWardrobe.CustomSets:Init()
-    LuckysWardrobe.RaidSets:Init()
-    LuckysWardrobe.RaidSetGrid:Init(LuckysWardrobeDB)
+    if mainline then
+        LuckysWardrobe.RaidSets:Init()
+        LuckysWardrobe.RaidSetGrid:Init(LuckysWardrobeDB)
+    end
     LuckysWardrobe.TransmogSets:Init(LuckysWardrobeDB)
     LuckysWardrobe.TransmogItems:Init(LuckysWardrobeDB)
     LuckysWardrobe.TransmogSetNames:Init(LuckysWardrobeDB)
-    LuckysWardrobe.TransmogExtraSets:Init()
+    if mainline then LuckysWardrobe.TransmogExtraSets:Init() end
     LuckysWardrobe.UndoAppearance:Init(LuckysWardrobeDB)
     LuckysWardrobe.SetTracking:Init(LuckysWardrobeDB)
     LuckysWardrobe.TrackedAppearances:Init(LuckysWardrobeDB)
     LuckysWardrobe.WowheadLink:Init(LuckysWardrobeDB)
     LuckysWardrobe.DressingRoom:Init(LuckysWardrobeDB)
     LuckysWardrobe.ItemTooltips:Init(LuckysWardrobeDB)
-    LuckysWardrobe.TokenTooltips:Init(LuckysWardrobeDB)
     LuckysWardrobe.TooltipModel:Init(LuckysWardrobeDB)
-    LuckysWardrobe.SetCompletion:Init(LuckysWardrobeDB)
-    LuckysWardrobe.LootAlerts:Init(LuckysWardrobeDB)
-    LuckysWardrobe.Catalyst:Init()
+    if mainline then
+        LuckysWardrobe.TokenTooltips:Init(LuckysWardrobeDB)
+        LuckysWardrobe.SetCompletion:Init(LuckysWardrobeDB)
+        LuckysWardrobe.LootAlerts:Init(LuckysWardrobeDB)
+        LuckysWardrobe.Catalyst:Init()
+    end
     LuckysWardrobe.Transmog:Init(LuckysWardrobeDB)
     LuckysWardrobe.SituationLabels:Init(LuckysWardrobeDB)
     LuckysWardrobe.SituationPresets:Init(LuckysWardrobeDB)
@@ -70,7 +78,7 @@ local function initialize()
                 -- The Items tab carries dev tags on its tiles, so a toggle at
                 -- the transmogrifier shows there and then.
                 LuckysWardrobe.TransmogItems:Refresh()
-            elseif IsShiftKeyDown() then
+            elseif IsShiftKeyDown() and mainline then
                 LuckysWardrobe.SetCompletion:Toggle()
             else
                 LuckysWardrobe.OpenOutfits()
@@ -81,7 +89,7 @@ local function initialize()
             tooltip:AddLine(LuckysWardrobe.Strings.addon.title)
             tooltip:AddLine(" ")
             tooltip:AddLine(S.leftClick, 0.91, 0.86, 0.78)
-            tooltip:AddLine(S.shiftClick, 0.91, 0.86, 0.78)
+            if mainline then tooltip:AddLine(S.shiftClick, 0.91, 0.86, 0.78) end
             tooltip:AddLine(S.rightClick, 0.91, 0.86, 0.78)
             tooltip:AddLine(S.middleClick, 0.91, 0.86, 0.78)
             tooltip:AddLine(S.drag, 0.54, 0.49, 0.42)
@@ -97,7 +105,9 @@ local function initialize()
         local say = LuckysWardrobe.Utils.Say
         local command, argument = (message or ""):match("^%s*(%S*)%s*(.-)%s*$")
         command = command:lower()
-        if command == "sets" then
+        if not mainline and (command == "sets" or command == "scan" or command == "replay") then
+            LuckysWardrobe.Settings:Open()
+        elseif command == "sets" then
             LuckysWardrobe.SetCompletion:Toggle()
         elseif command == "outfits" then
             LuckysWardrobe.OpenOutfits()

@@ -35,6 +35,11 @@ LuckysWardrobe.Colours = {}
 
 local Colours = LuckysWardrobe.Colours
 
+-- The colour data is retail's, and WoW Forever does not load it.
+function Colours.HasData()
+    return LuckysWardrobe.AppearanceColours ~= nil
+end
+
 -- How much of a piece a colour has to be to put the piece on that colour's page
 -- past the first. The piece is always on its primary's page, whatever that
 -- colour amounts to, because it has to be somewhere and that is where it most
@@ -234,7 +239,7 @@ function Colours.Palette(visualID)
     local known = palettes[visualID]
     if known ~= nil then return known end
 
-    local packed = LuckysWardrobe.AppearanceColours[visualID]
+    local packed = Colours.HasData() and LuckysWardrobe.AppearanceColours[visualID]
     if not packed then
         palettes[visualID] = false
         return false

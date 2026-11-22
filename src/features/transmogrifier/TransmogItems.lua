@@ -542,7 +542,7 @@ local function claimFilterButton()
     local button = frame and frame.FilterButton
     if not button then return end
 
-    if frame.PagedContent and not TransmogItems.vendorColourStrip then
+    if frame.PagedContent and not TransmogItems.vendorColourStrip and LuckysWardrobe.Colours.HasData() then
         TransmogItems.vendorColourStrip = buildStrip(frame, frame.PagedContent, "RIGHT", -4, 6)
         buildRollButton(TransmogItems.vendorColourStrip)
         paintSwatches()
@@ -587,7 +587,7 @@ end
 -- two tabs share.
 local function claimJournalFrame()
     local frame = journalFrame()
-    if not frame or TransmogItems.journalStrip then return end
+    if not frame or TransmogItems.journalStrip or not LuckysWardrobe.Colours.HasData() then return end
 
     -- Squared off against the left of the grid, under the slot buttons, the
     -- weapon dropdown holding the right of that row on the slots that carry one.

@@ -38,6 +38,7 @@ function CreateFrame()
 end
 
 LuckyUtils = {
+    IsMainline = function() return true end,
     ApplyDefaults = function(target, defaults)
         for key, value in pairs(defaults) do
             if target[key] == nil then target[key] = value end
@@ -444,5 +445,26 @@ assert(measurementsReset, "extrasets perf reset cleared the measurements")
 opened = false
 SlashCmdList.LUCKYSWARDROBE("something else")
 assert(opened, "an unrecognised argument still opens settings")
+
+-- WoW Forever: what needs the Encounter Journal or the retail set data stays off.
+LuckyUtils.IsMainline = function() return false end
+LuckysWardrobeDB = nil
+catalogueStarted, extraSetsInitialized, customSetsInitialized = false, false, false
+transmogExtraSetsInitialized, completionDB, alertsDB, catalystStarted = false, nil, nil, false
+dofile("src/Core.lua")
+eventHandler(nil, "ADDON_LOADED", "Luckys_Wardrobe")
+assert(customSetsInitialized, "Forever still gets the Custom Sets subtab")
+assert(not catalogueStarted and not extraSetsInitialized and not transmogExtraSetsInitialized,
+    "Forever skips everything built on the retail set data")
+assert(not completionDB and not alertsDB and not catalystStarted, "Forever skips the set tracker")
+
+shiftDown, setListToggled, outfitsToggled = true, false, false
+minimapOptions.onClick(nil, "LeftButton")
+assert(not setListToggled and outfitsToggled, "Forever shift-click opens the outfits instead")
+shiftDown = false
+
+opened = false
+SlashCmdList.LUCKYSWARDROBE("sets")
+assert(opened and not setListToggled, "/wardrobe sets opens settings on Forever")
 
 print("Lucky's Wardrobe bootstrap test passed")
