@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- **WoW Forever** Lucky's Wardrobe now loads on WoW Forever. Features that need retail's set data or the Adventure Guide (Extra Sets, colour filters, the Set Tracker, tier token tooltips and Class Sets) are switched off there and listed last in settings under Not on WoW Forever.
+
 ## [1.14.1] - 2026-10-26
 
 ### Added

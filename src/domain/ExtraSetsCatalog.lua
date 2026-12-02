@@ -395,7 +395,8 @@ local function step()
 end
 
 function Catalog:StartBuild()
-    if records or state then return end
+    -- The set data is retail's, and WoW Forever does not load it.
+    if records or state or not LuckysWardrobe.ExtraSetsData then return end
 
     local version, buildNumber = GetBuildInfo()
     records = {}

@@ -50,6 +50,44 @@ function LuckysWardrobe.Settings:Init(db)
     })
     settingsPanel = panel
 
+    -- On WoW Forever, rows for what it lacks are held back and shown greyed out in
+    -- one group at the bottom, under a heading naming their usual group.
+    local forever = not LuckyUtils.IsMainline()
+    local unavailableRows = {}
+    local unavailableByTitle = {}
+
+    local function mainlineOnly(group, title)
+        if not forever then return group end
+        if not unavailableByTitle[title] then
+            unavailableRows[#unavailableRows + 1] = { "Section", title }
+            -- Each original group's own sections are dropped; its heading is enough.
+            unavailableByTitle[title] = setmetatable({}, { __index = function(_, method)
+                return function(_, opts)
+                    if method ~= "Section" then unavailableRows[#unavailableRows + 1] = { method, opts } end
+                end
+            end })
+        end
+        return unavailableByTitle[title]
+    end
+
+    -- Only Toggle and Select rows can be locked on their own; the rest are left
+    -- out unless they sit under a locked row that locks them.
+    local function addUnavailableGroup()
+        if #unavailableRows == 0 then return end
+        local group = panel:Group(S.settings.groups.notOnForever)
+        for _, entry in ipairs(unavailableRows) do
+            local method, opts = entry[1], entry[2]
+            if method == "Section" then
+                group:Section(opts)
+            elseif opts.parent and group.byLabel[opts.parent] then
+                group[method](group, opts)
+            elseif method == "Toggle" or method == "Select" then
+                opts.parent, opts.disabled = nil, true
+                group[method](group, opts)
+            end
+        end
+    end
+
     -- Dev Mode and the minimap button live in the title bar now, so this group
     -- exists to host the What's New list.
     panel:Group(S.settings.groups.whatsNew)
@@ -80,7 +118,7 @@ function LuckysWardrobe.Settings:Init(db)
             db.wowheadLinkOnAltClick = checked
         end,
     })
-    appearances:Toggle({
+    mainlineOnly(appearances, S.settings.groups.appearances):Toggle({
         label = S.settings.raidSetGrid.label,
         desc = S.settings.raidSetGrid.desc,
         checked = db.raidSetGrid,
@@ -101,7 +139,8 @@ function LuckysWardrobe.Settings:Init(db)
             db.tooltipSetProgress = checked
         end,
     })
-    tooltips:Toggle({
+    local retailTooltips = mainlineOnly(tooltips, S.settings.groups.tooltips)
+    retailTooltips:Toggle({
         label = S.settings.tooltipTokenNeeds.label,
         desc = S.settings.tooltipTokenNeeds.desc,
         checked = db.tooltipTokenNeeds,
@@ -109,7 +148,7 @@ function LuckysWardrobe.Settings:Init(db)
             db.tooltipTokenNeeds = checked
         end,
     })
-    tooltips:Toggle({
+    retailTooltips:Toggle({
         label = S.settings.tooltipTokenNeedsWithATT.label,
         desc = S.settings.tooltipTokenNeedsWithATT.desc,
         parent = S.settings.tooltipTokenNeeds.label,
@@ -273,7 +312,8 @@ function LuckysWardrobe.Settings:Init(db)
     -- The instance list and the loot alerts are two sides of one feature and share
     -- the threshold that decides what counts as close to finishing, so the threshold
     -- leads and neither side owns it.
-    local setTracker = panel:Group(S.settings.groups.setTracker)
+    local setTracker = forever and mainlineOnly(nil, S.settings.groups.setTracker)
+        or panel:Group(S.settings.groups.setTracker)
     local catalystAvailable = LuckysWardrobe.Catalyst:IsAvailable()
     -- Two settings in two different sections grey out together, and a greyed row
     -- says nothing about why until you hover it, so the group says it once up top.
@@ -408,6 +448,7 @@ function LuckysWardrobe.Settings:Init(db)
         end,
     })
 
+    addUnavailableGroup()
     panel:Finalize()
     LuckyPromo:AddToRichGroup(panel.whatsNewGroup, "Luckys_Wardrobe")
 end
