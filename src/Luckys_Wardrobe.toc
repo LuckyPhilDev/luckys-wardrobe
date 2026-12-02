@@ -1,4 +1,4 @@
-## Interface: 120100, 120105
+## Interface: 120100, 120105, 120107
 ## Title: Lucky's Wardrobe
 ## Notes: Plan, track, and browse transmog collections.
 ## Version: 1.14.1
