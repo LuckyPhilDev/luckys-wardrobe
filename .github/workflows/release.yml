@@ -1,3 +1,4 @@
+# Generated from addon-tools/templates/release.yml. Edit it there, then run sync.py.
 name: Package & Publish
 
 on:
@@ -49,7 +50,7 @@ jobs:
           VERSION=${GITHUB_REF#refs/tags/v}
           RUN_URL="https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           PAYLOAD=$(jq -n \
-            --arg title "Lucky's Wardrobe v$VERSION - release failed" \
+            --arg title "Lucky's Wardrobe v$VERSION — release failed" \
             --arg url "$RUN_URL" \
             '{embeds:[{title:$title, url:$url, color:15158332}]}')
           curl -H "Content-Type: application/json" \
