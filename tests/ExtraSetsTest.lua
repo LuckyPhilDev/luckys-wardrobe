@@ -1,3 +1,4 @@
+-- luacheck: globals C_Transmog Constants INVSLOT_BACK INVSLOT_BODY INVSLOT_CHEST INVSLOT_FEET INVSLOT_HAND INVSLOT_HEAD INVSLOT_LEGS INVSLOT_MAINHAND INVSLOT_OFFHAND INVSLOT_SHOULDER INVSLOT_TABARD INVSLOT_WAIST INVSLOT_WRIST
 -- luacheck: globals AutoScalingFontStringMixin CHECK_ALL COLLECTED CollectionWardrobeUtil CreateFrame Enum FACTION_ALLIANCE FACTION_HORDE UnitFactionGroup CreateDataProvider CreateScrollBoxListLinearView DEFAULT DressUpVisual dressUp EventUtil GameTooltip GetUICameraInfo IsModifiedClick IsShiftKeyDown IsUnitModelReadyForUI LuckysWardrobe ResetCursor ShowInspectCursor MenuResponse Mixin Model_ApplyUICamera NOT_COLLECTED PanelTemplates_DeselectTab PanelTemplates_SelectTab PanelTemplates_TabResize PlaySound QUESTION_MARK_ICON SOUNDKIT ScrollBoxConstants ScrollUtil UNCHECK_ALL UnitClass WARDROBE_CYCLE_KEY InCombatLockdown WardrobeCollectionFrame WardrobeSetsDetailsModelMixin hooksecurefunc GetNumClasses C_ClassColor C_CreatureInfo C_TransmogSets C_TransmogCollection C_Item C_Timer
 -- luacheck: ignore 121
 
@@ -2675,5 +2676,108 @@ print = realPrint
 assert(table.concat(coloursPrinted, "\n"):find("No sets were grouped", 1, true),
     "a list with no family in it says so rather than printing a bare header")
 end
+
+-- The Custom Sets page is built from the same parts, so it runs through the same
+-- client here. A function, because this file has no locals left to give.
+local function checkCustomSetsPage()
+    Constants = { Transmog = { NoTransmogID = 0 } }
+    INVSLOT_HEAD, INVSLOT_CHEST, INVSLOT_MAINHAND = 1, 5, 16
+    INVSLOT_SHOULDER, INVSLOT_BODY, INVSLOT_WAIST, INVSLOT_LEGS, INVSLOT_FEET = 3, 4, 6, 7, 8
+    INVSLOT_WRIST, INVSLOT_HAND, INVSLOT_BACK, INVSLOT_OFFHAND, INVSLOT_TABARD = 9, 10, 15, 17, 19
+    C_Transmog = { CanHaveSecondaryAppearanceForSlotID = function() return false end }
+
+    sourceStates[8801] = { appearanceID = 9801, collected = true }
+    sourceStates[8802] = { appearanceID = 9802, collected = false }
+    local function look(sourceID) return { appearanceID = sourceID, secondaryAppearanceID = sourceID } end
+    local outfits = {
+        [1] = { name = "Raid Night", icon = 501, looks = { [1] = look(8801), [5] = look(8802) } },
+        [2] = { name = "Town", icon = 502, looks = { [1] = look(8801) } },
+    }
+    C_TransmogCollection.GetCustomSets = function() return { 1, 2 } end
+    C_TransmogCollection.GetCustomSetInfo = function(id) return outfits[id].name, outfits[id].icon end
+    C_TransmogCollection.GetCustomSetItemTransmogInfoList = function(id) return outfits[id].looks end
+    C_TransmogCollection.IsAppearanceHiddenVisual = function() return false end
+
+    dofile("src/features/journal/CustomSets.lua")
+    local customPage = LuckysWardrobe.CustomSets:CreatePage(wardrobe)
+    local customView = capturedView
+    local function part(match)
+        for _, frame in ipairs(createdFrames) do
+            local owner = frame
+            while owner and owner ~= customPage do owner = owner.parent end
+            if owner and match(frame) then return frame end
+        end
+    end
+    local model = part(function(frame) return frame.frameType == "DressUpModel" end)
+    local list = part(function(frame) return frame.template == "WowScrollBoxList" end)
+    local search = part(function(frame) return frame.template == "SearchBoxTemplate" end)
+    local worn = {}
+    function model:Undress() worn = {} end
+    function model:SetItemTransmogInfo(info, slotID) worn[slotID] = info.appearanceID end
+    function model:OnShow() end
+    function model:OnModelLoaded() end
+    function model:RefreshUnit() worn = {} end
+    function model:UpdatePanAndZoomModelType() end
+
+    customPage:Show()
+    customPage.scripts.OnShow(customPage)
+    assert(#list.dataProvider == 2 and list.dataProvider[1].name == "Town", "a finished outfit leads the list")
+    assert(model.shown and worn[1] == 8801 and not worn[5], "the first outfit is worn")
+
+    local row = CreateFrame("Button")
+    row.Name, row.Label, row.New = newFontString(), newFontString(), newTexture()
+    row.SelectedTexture, row.ProgressBar = newTexture(), newTexture()
+    row.IconFrame = CreateFrame("Frame", nil, row)
+    row.IconFrame.Icon, row.IconFrame.Cover, row.IconFrame.Favorite = newTexture(), newTexture(), newTexture()
+    local raidNight = list.dataProvider[2]
+    customView.initializer(row, raidNight)
+    assert(row.IconFrame.Icon.texture == 501, "a row is pictured as the outfit was saved")
+    assert(row.IconFrame.Cover.shown and row.ProgressBar.shown and row.ProgressBar.width == 102,
+        "half an outfit fills half the bar")
+    assert(not row.SelectedTexture.shown and row.IconFrame.Favorite.shown == false, "and is neither chosen nor a favourite")
+    assert(markedSetSources[row][1] == 8802, "the row answers for the look still missing")
+
+    playedSound = nil
+    row.scripts.OnClick(row, "RightButton")
+    assert(worn[5] == nil, "only a left click chooses")
+    row.scripts.OnClick(row, "LeftButton")
+    assert(worn[5] == 8802 and playedSound, "clicking a row dresses the model in it")
+    shiftDown, trackedSources = true, nil
+    row.scripts.OnClick(row, "LeftButton")
+    shiftDown = false
+    assert(trackedSources[1] == 8802 and trackedName == "Raid Night", "a shift-click hunts what it is short of")
+
+    local icons = {}
+    for _, frame in ipairs(createdFrames) do
+        if frame.piece and frame.shown and frame.scripts.OnClick and frame.parent.parent == customPage then
+            icons[#icons + 1] = frame
+        end
+    end
+    assert(#icons == 2 and icons[1].icon.alpha == 1 and icons[2].icon.alpha == 0.3, "a look you lack is faded")
+
+    -- A figure that lands after the page shows has dropped what was put on it.
+    worn = {}
+    model.scripts.OnShow(model)
+    model.scripts.OnModelLoaded(model)
+    assert(not next(worn), "the figure is left a frame to settle")
+    runTimers()
+    assert(worn[5] == 8802, "then dressed again")
+    worn = {}
+    model.scripts.OnModelLoaded(model)
+    runTimers()
+    assert(not next(worn), "a load that dressing caused is left alone")
+
+    assert(customPage.OnUnitModelChangedEvent() and worn[5] == 8802, "a rebuilt figure is dressed again")
+    worn = {}
+    search.text = "raid"
+    search.scripts.OnTextChanged(search)
+    assert(#list.dataProvider == 1 and not next(worn), "searching keeps the chosen outfit without redressing it")
+    search.text = "nothing like this"
+    search.scripts.OnTextChanged(search)
+    assert(#list.dataProvider == 0 and not model.shown, "a search that finds nothing clears the pane")
+    customPage.scripts.OnHide(customPage)
+    assert(not next(customPage.events), "a hidden page listens for nothing")
+end
+checkCustomSetsPage()
 
 print("Lucky's Wardrobe extra sets tests passed")
