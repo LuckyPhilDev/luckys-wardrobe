@@ -130,6 +130,20 @@ function CustomSets.MissingSources(entry)
     return missing
 end
 
+--- The outfits whose name holds what was typed. The other set lists read a word
+--- like "raid" or an expansion's name as a kind of set, which an outfit is not:
+--- it only has the name you gave it.
+function CustomSets.FilterEntries(entries, query)
+    local typed = (query or ""):match("^%s*(.-)%s*$"):gsub("%s+", " "):lower()
+    if typed == "" then return entries end
+
+    local filtered = {}
+    for _, entry in ipairs(entries) do
+        if entry.name:lower():find(typed, 1, true) then filtered[#filtered + 1] = entry end
+    end
+    return filtered
+end
+
 -- Live glue from here down: everything below talks to the client.
 
 function CustomSets.LiveResolver()
@@ -484,7 +498,7 @@ function CustomSets:CreatePage(wardrobe)
 
     local function refresh()
         local allEntries = CustomSets.Entries()
-        local entries = LuckysWardrobe.ExtraSets.FilterEntries(allEntries, searchBox:GetText())
+        local entries = CustomSets.FilterEntries(allEntries, searchBox:GetText())
 
         if selectedEntry then
             local selectedKey = selectedEntry.key

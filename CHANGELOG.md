@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- **Custom Sets search** Searching for a word such as raid, pvp or an expansion name now finds outfits with that word in their name, instead of an empty list.
+
 ## [1.15.0] - 2026-12-02
 
 ### Added

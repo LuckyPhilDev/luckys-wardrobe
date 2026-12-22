@@ -125,4 +125,13 @@ do
     assert(#missing == 1 and missing[1] == CHEST, "and the look it is short of is what a shift-click goes after")
 end
 
+do
+    local outfits = { { name = "Raid Night" }, { name = "PvP" }, { name = "Town" } }
+    local found = CustomSets.FilterEntries(outfits, " raid ")
+    assert(#found == 1 and found[1].name == "Raid Night",
+        "a word the other set lists read as a kind of set still finds the outfit named with it")
+    assert(CustomSets.FilterEntries(outfits, "pvp")[1].name == "PvP", "whatever case it was typed in")
+    assert(#CustomSets.FilterEntries(outfits, "") == 3, "and an empty box leaves the list alone")
+end
+
 print("Lucky's Wardrobe custom sets tests passed")
