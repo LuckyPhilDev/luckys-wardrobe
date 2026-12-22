@@ -1,4 +1,4 @@
--- luacheck: globals AutoScalingFontStringMixin CHECK_ALL COLLECTED CollectionWardrobeUtil CreateDataProvider CreateScrollBoxListLinearView DEFAULT DressUpVisual EventUtil GetUICameraInfo InCombatLockdown IsModifiedClick IsShiftKeyDown IsUnitModelReadyForUI MenuResponse Mixin Model_ApplyUICamera NOT_COLLECTED PanelTemplates_DeselectTab PanelTemplates_SelectTab PanelTemplates_TabResize PlaySound QUESTION_MARK_ICON ResetCursor SOUNDKIT ScrollBoxConstants ScrollUtil ShowInspectCursor UNCHECK_ALL UnitClass WARDROBE_CYCLE_KEY WardrobeCollectionFrame WardrobeSetsDetailsModelMixin hooksecurefunc C_CreatureInfo GetNumClasses
+-- luacheck: globals CHECK_ALL COLLECTED CollectionWardrobeUtil CreateDataProvider CreateScrollBoxListLinearView DEFAULT DressUpVisual EventUtil InCombatLockdown IsModifiedClick IsShiftKeyDown MenuResponse NOT_COLLECTED PanelTemplates_DeselectTab PanelTemplates_SelectTab PanelTemplates_TabResize PlaySound ResetCursor SOUNDKIT ScrollBoxConstants ScrollUtil ShowInspectCursor UNCHECK_ALL UnitClass WARDROBE_CYCLE_KEY WardrobeCollectionFrame hooksecurefunc C_CreatureInfo GetNumClasses
 
 -- Lucky's Wardrobe: Extra Sets, a third Appearances subtab listing the armour
 -- sets Blizzard defines, most of which its own Sets tab never shows. Records
@@ -16,10 +16,6 @@ local SetRow = LuckysWardrobe.Strings.setRow
 local TAB_FIT_WIDTH = 275
 local TAB_GAP = 3
 
--- The smallest the Sets tab lets a set name shrink to before it gives up and
--- wraps it instead.
-local NAME_MIN_LINE_HEIGHT = 16
-
 -- The row of piece icons, as the Sets tab draws it: one strip under the set's
 -- counts. The sets an ensemble teaches run to dozens of pieces where a tier
 -- runs to nine, so a set too wide for the pane wraps onto further strips, and
@@ -29,7 +25,6 @@ local PIECES_PER_ROW = 10
 local PIECE_SPACING = 37
 local PIECE_ROW_HEIGHT = 37
 local PIECE_ROW_TOP = -98
-local PIECE_ROW_BACKGROUND_TOP = -82
 local MAX_PIECE_ROWS = 4
 
 -- The offsets Blizzard gives the class dropdown above the Sets page.
@@ -195,12 +190,6 @@ local extraPage
 -- corner of its own details pane.
 local VARIANT_DROPDOWN_WIDTH = 170
 local VARIANT_DROPDOWN_HEIGHT = 22
-
--- The top corner of the details pane, where the Sets tab parks its variant
--- dropdown. Here the preview-slots button holds the corner and the dropdown
--- hangs beside it, on this pane and the Sets tab's both.
-local DETAILS_CORNER_X = -10
-local DETAILS_CORNER_Y = -8
 
 -- Pure catalogue logic. Everything below takes plain tables plus injected
 -- resolvers so the rules stay testable outside the client.
@@ -1598,24 +1587,8 @@ end
 
 function ExtraSets:CreatePage(wardrobe)
     local S = LuckysWardrobe.Strings.extraSets
-    local page = CreateFrame("Frame", "LuckysWardrobeExtraSetsFrame", wardrobe)
-    page:SetPoint("TOPLEFT", 4, -60)
-    page:SetPoint("BOTTOMRIGHT", -6, 5)
-
-    local leftInset = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-    leftInset:SetWidth(260)
-    leftInset:SetPoint("TOPLEFT")
-    leftInset:SetPoint("BOTTOMLEFT")
-
-    local rightInset = CreateFrame("Frame", nil, page, "CollectionsBackgroundTemplate")
-    rightInset:SetPoint("TOPLEFT", leftInset, "TOPRIGHT", 22, 0)
-    rightInset:SetPoint("BOTTOMRIGHT")
-    rightInset.BGCornerTopLeft:Hide()
-    rightInset.BGCornerTopRight:Hide()
-
-    local searchBox = CreateFrame("EditBox", nil, page, "SearchBoxTemplate")
-    searchBox:SetSize(145, 20)
-    searchBox:SetPoint("TOPLEFT", 15, -9)
+    local ui = LuckysWardrobe.SetPage.Create(wardrobe, "LuckysWardrobeExtraSetsFrame", S)
+    local page, model, detailsFrame, searchBox = ui.page, ui.model, ui.detailsFrame, ui.searchBox
 
     local filterButton = CreateFrame("DropdownButton", nil, page, "WowStyle1FilterDropdownTemplate")
     filterButton:SetSize(93, 22)
@@ -1624,36 +1597,6 @@ function ExtraSets:CreatePage(wardrobe)
     local progressBar = CreateFrame("StatusBar", nil, page, "CollectionsProgressBarTemplate")
     page.progressBar = progressBar
 
-    local listContainer = CreateFrame("Frame", nil, page)
-    listContainer:SetSize(255, 499)
-    listContainer:SetPoint("TOPLEFT", 3, -36)
-    listContainer:SetFrameStrata("HIGH")
-
-    local scrollBox = CreateFrame("Frame", nil, listContainer, "WowScrollBoxList")
-    scrollBox:SetAllPoints()
-
-    local scrollBar = CreateFrame("EventFrame", nil, listContainer, "MinimalScrollBar")
-    scrollBar:SetPoint("TOPLEFT", scrollBox, "TOPRIGHT", 8, 31)
-    scrollBar:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMRIGHT", 8, -1)
-
-    local emptyText = leftInset:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-    emptyText:SetPoint("CENTER")
-    emptyText:SetWidth(220)
-    emptyText:SetText(S.empty)
-
-    -- Being shown rebuilds the player's figure from scratch, and anything put
-    -- on a figure still on its way is dropped, so a dress that lands while
-    -- this is up has to be asked for again once the figure arrives.
-    local modelLoading
-
-    local model = CreateFrame("DressUpModel", nil, page)
-    Mixin(model, WardrobeSetsDetailsModelMixin)
-    model:SetPoint("TOPLEFT", rightInset, "TOPLEFT", 3, -3)
-    model:SetPoint("BOTTOMRIGHT", rightInset, "BOTTOMRIGHT", -4, 3)
-    model:SetScript("OnShow", function(self)
-        modelLoading = true
-        self.OnShow(self)
-    end)
     -- Blizzard's own model script, run through the stopwatch: it is the only
     -- thing on this page that runs every frame by design, so it has to be
     -- ruled in or out before anything else is blamed.
@@ -1662,51 +1605,11 @@ function ExtraSets:CreatePage(wardrobe)
         self.OnUpdate(self, elapsed)
         LuckysWardrobe.Perf:End("model updated")
     end)
-    model:SetScript("OnMouseDown", model.OnMouseDown)
-    model:SetScript("OnMouseUp", model.OnMouseUp)
-    model:SetScript("OnMouseWheel", model.OnMouseWheel)
-    -- OnModelLoaded is attached below displayEntry, which it needs in reach.
-    model:OnLoad()
-    model:Hide()
-
-    local detailsFrame = CreateFrame("Frame", nil, page)
-    detailsFrame:SetPoint("TOPLEFT", rightInset, "TOPLEFT", 0, -3)
-    detailsFrame:SetPoint("BOTTOMRIGHT", rightInset, "BOTTOMRIGHT", -3, 2)
-    -- Relative to the model, not a fixed level: the model fills the same area
-    -- and takes the mouse, so anything below it stops receiving hover.
-    detailsFrame:SetFrameLevel(model:GetFrameLevel() + 10)
-    detailsFrame:Hide()
-
-    -- The Sets tab shrinks a long set name to keep it on one line, and only
-    -- wraps it, smaller again, when even the smallest size will not fit.
-    local nameText = detailsFrame:CreateFontString(nil, "OVERLAY", "Fancy24Font")
-    nameText:SetPoint("TOP", 0, -37)
-    nameText:SetWidth(380)
-    nameText:SetTextColor(1, 0.82, 0)
-    Mixin(nameText, AutoScalingFontStringMixin)
-    nameText:SetMaxLines(1)
-    nameText:SetMinLineHeight(NAME_MIN_LINE_HEIGHT)
-
-    local longNameText = detailsFrame:CreateFontString(nil, "OVERLAY", "Fancy16Font")
-    longNameText:SetPoint("TOP", 0, -30)
-    longNameText:SetWidth(380)
-    longNameText:SetTextColor(1, 0.82, 0)
-    longNameText:SetMaxLines(2)
-    longNameText:Hide()
 
     local labelText = detailsFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    labelText:SetPoint("TOP", nameText, "BOTTOM", 0, -2)
     labelText:SetWidth(380)
 
-    local countsText = detailsFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    countsText:SetPoint("TOP", labelText, "BOTTOM", 0, -2)
-    countsText:SetWidth(380)
-
-    local modelFade = detailsFrame:CreateTexture(nil, "BACKGROUND")
-    modelFade:SetAtlas("transmog-set-model-cutoff-fade")
-    modelFade:SetHeight(178)
-    modelFade:SetPoint("TOPLEFT", 2, 0)
-    modelFade:SetPoint("TOPRIGHT")
+    ui.countsText:SetPoint("TOP", labelText, "BOTTOM", 0, -2)
 
     -- Where a set can simply be bought, for the sets sold as ensembles. It
     -- takes the bottom of the pane, and pushes the notice above it on the sets
@@ -1721,88 +1624,12 @@ function ExtraSets:CreatePage(wardrobe)
     local overflowText = detailsFrame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     overflowText:SetWidth(380)
 
-    -- Which slots this preview dresses, in the corner every set pane keeps the
-    -- same control in.
-    local previewSlotsButton = LuckysWardrobe.PreviewSlots:CreateButton(detailsFrame)
-    previewSlotsButton:SetPoint("TOPRIGHT", detailsFrame, "TOPRIGHT", DETAILS_CORNER_X, DETAILS_CORNER_Y)
-
     -- Where the Sets tab puts the same control: the top corner of the details
     -- pane, over the model rather than beside the list.
     local variantDropdown = CreateFrame("DropdownButton", nil, detailsFrame, "WowStyle1DropdownTemplate")
     variantDropdown:SetSize(VARIANT_DROPDOWN_WIDTH, VARIANT_DROPDOWN_HEIGHT)
-    variantDropdown:SetPoint("RIGHT", previewSlotsButton, "LEFT", -4, 0)
+    variantDropdown:SetPoint("RIGHT", ui.previewSlotsButton, "LEFT", -4, 0)
     variantDropdown:Hide()
-
-    local detailsText = rightInset:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-    detailsText:SetPoint("CENTER")
-    detailsText:SetWidth(340)
-    detailsText:SetText(S.select)
-
-    local itemFrames = {}
-    local rowBackgrounds = {}
-    local selectedEntry
-
-    -- One strip of Blizzard's icon-row art per row of pieces, built as the
-    -- rows are needed. The art is a single strip, so a set wide enough to wrap
-    -- gets another laid under each row rather than one row of pieces framed and
-    -- the rest floating over the model.
-    local function getRowBackground(index)
-        if rowBackgrounds[index] then return rowBackgrounds[index] end
-
-        local background = detailsFrame:CreateTexture(nil, "BORDER")
-        background:SetAtlas("transmog-set-iconrow-background", true)
-        background:SetPoint("TOP", 0, PIECE_ROW_BACKGROUND_TOP - (index - 1) * PIECE_ROW_HEIGHT)
-        rowBackgrounds[index] = background
-        return background
-    end
-
-    local function refreshCamera()
-        local detailsCameraID = C_TransmogSets.GetCameraIDs()
-        if not detailsCameraID then return end
-
-        model:RefreshCamera()
-        Model_ApplyUICamera(model, detailsCameraID)
-        if model.cameraID ~= detailsCameraID then
-            model.cameraID = detailsCameraID
-            model.defaultPosX, model.defaultPosY, model.defaultPosZ, model.yaw = GetUICameraInfo(detailsCameraID)
-        end
-    end
-
-    local pieceTooltip, hidePieceTooltip = ExtraSets.PieceTooltips(page)
-    local pieceClick = ExtraSets.PieceClicks(function() return selectedEntry and selectedEntry.name end)
-
-    local function getItemFrame(index)
-        if itemFrames[index] then return itemFrames[index] end
-
-        local itemFrame = CreateFrame("Button", nil, detailsFrame)
-        itemFrame:SetSize(32, 32)
-        itemFrame:RegisterForClicks("LeftButtonUp")
-        itemFrame.icon = itemFrame:CreateTexture(nil, "BORDER")
-        itemFrame.icon:SetSize(28, 28)
-        itemFrame.icon:SetPoint("CENTER")
-        itemFrame.border = itemFrame:CreateTexture(nil, "OVERLAY")
-        -- The border art is wider than the icon and off-centre within itself, so
-        -- Blizzard hangs it by its right edge rather than its middle. Centring it
-        -- instead leaves the frame sitting beside the icon it frames.
-        itemFrame.border:SetPoint("RIGHT", itemFrame.icon, "CENTER", 20, 1)
-        itemFrame:SetScript("OnEnter", pieceTooltip)
-        itemFrame:SetScript("OnLeave", hidePieceTooltip)
-        itemFrame:SetScript("OnClick", pieceClick)
-        itemFrames[index] = itemFrame
-        return itemFrame
-    end
-
-    -- A name that fits once shrunk stays on its one line; one that still will
-    -- not fit wraps onto two smaller ones. Answers the line the rest of the
-    -- details hang from, since the two sit at different heights.
-    local function showSetName(name)
-        nameText:SetText(name)
-        local wrap = nameText:IsTruncated()
-        nameText:SetShown(not wrap)
-        longNameText:SetShown(wrap)
-        if wrap then longNameText:SetText(name) end
-        return wrap and longNameText or nameText
-    end
 
     -- The page lists one class at a time, so the class on the dropdown is the
     -- one the notice speaks for. The client will only answer about the
@@ -1875,7 +1702,7 @@ function ExtraSets:CreatePage(wardrobe)
         C_Timer.After(Utils.ITEM_LOAD_DELAY_SECONDS, function()
             -- The row on screen may have moved on while the client answered, and
             -- the colourway on show may have changed under a row that has not.
-            if selectedEntry ~= row then return end
+            if ui.selected ~= row then return end
             local shown = ExtraSets.VariantOf(row, selectedVariants[row.key])
             showNotice(shown)
             showSource(shown)
@@ -1883,16 +1710,6 @@ function ExtraSets:CreatePage(wardrobe)
             loadSetItems(row, pass + 1)
         end)
     end
-
-    -- Dressing the model is the most expensive thing this page does, and the
-    -- pieces of a set never change while a session runs. Only a different set,
-    -- or a model that has been rebuilt underneath us, is worth redressing for.
-    local dressedKey
-
-    -- A row standing for several colourways has no look of its own, so the pane
-    -- shows the one the dropdown is set to and names and counts that set rather
-    -- than a summary of several.
-    local displayEntry
 
     -- The colourways of the set on screen, each with what it is worth
     -- collecting, the way the Sets tab offers its own variants.
@@ -1912,78 +1729,54 @@ function ExtraSets:CreatePage(wardrobe)
                     function() return ExtraSets.VariantOf(row, selectedVariants[row.key]) == variant end,
                     function()
                         selectedVariants[row.key] = variant.key
-                        displayEntry(row)
+                        ui.Display(row)
                     end
                 )
             end
         end)
     end
 
-    displayEntry = function(row)
+    -- A row standing for several colourways has no look of its own, so the pane
+    -- shows the one the dropdown is set to and names and counts that set rather
+    -- than a summary of several.
+    function ui.Display(row)
         LuckysWardrobe.Perf:Begin("set displayed")
-        selectedEntry = row
+        ui.selected = row
         local entry = row and ExtraSets.VariantOf(row, selectedVariants[row.key])
-        local shown = entry ~= nil
-        model:SetShown(shown)
-        detailsFrame:SetShown(shown)
-        detailsText:SetShown(not shown)
-        if not shown then
-            dressedKey = nil
+        ui.ShowDetails(entry ~= nil)
+        if not entry then
             variantDropdown:Hide()
             LuckysWardrobe.Perf:End("set displayed")
             return
         end
         fillVariantDropdown(row)
 
-        local redress = dressedKey ~= entry.key
-        dressedKey = entry.key
+        local redress = ui.NeedsDressing(entry.key)
         if redress then LuckysWardrobe.Perf:Count("model dressed") end
 
         labelText:ClearAllPoints()
-        labelText:SetPoint("TOP", showSetName(entry.name), "BOTTOM", 0, -2)
+        labelText:SetPoint("TOP", ui.ShowName(entry.name), "BOTTOM", 0, -2)
         labelText:SetText(entry.label)
-        countsText:SetFormattedText(SetRow.counts, entry.collected, entry.total)
+        ui.countsText:SetFormattedText(SetRow.counts, entry.collected, entry.total)
         showNotice(entry)
         showSource(entry)
         loadSetItems(row, 1)
         if redress then model:Undress() end
 
-        for _, itemFrame in ipairs(itemFrames) do itemFrame:Hide() end
-        for _, background in ipairs(rowBackgrounds) do background:Hide() end
         local shownPieces = ExtraSets.DistinctLookPieces(entry.pieces)
-        local places, leftOff = ExtraSets.PieceLayout(#shownPieces)
-        for strip = 1, places[#places].row do getRowBackground(strip):Show() end
-        for index, place in ipairs(places) do
-            local piece = shownPieces[index]
-            local itemFrame = getItemFrame(index)
-            local collected = piece.state == "collected"
-            itemFrame.piece = piece
-            itemFrame.icon:SetTexture(
-                piece.state ~= "unavailable" and C_TransmogCollection.GetSourceIcon(piece.sourceID)
-                or QUESTION_MARK_ICON
-            )
-            itemFrame.icon:SetDesaturated(not collected)
-            itemFrame.icon:SetAlpha(collected and 1 or 0.3)
-            itemFrame.border:SetAtlas(collected and "loottab-set-itemborder-green" or "loottab-set-itemborder-white", true)
-            itemFrame.border:SetDesaturated(not collected)
-            -- The Sets tab fades the frame with the icon it holds, or an
-            -- uncollected piece reads as a bright frame around nothing.
-            itemFrame.border:SetAlpha(collected and 1 or 0.3)
-            itemFrame:ClearAllPoints()
-            itemFrame:SetPoint("TOP", detailsFrame, "TOP", place.x, place.y)
-            itemFrame:Show()
-            LuckysWardrobe.TrackedAppearances:Mark(
-                itemFrame, piece.state ~= "unavailable" and piece.sourceID or nil)
-
+        local places, leftOff = ui.ShowPieces(shownPieces)
+        if redress then
             -- The model wears what the icons show, so the two never describe
             -- different outfits, and a set of dozens does not cost dozens of
             -- redresses to say the same thing. Slots the previews are told not
             -- to dress stay bare. Worn without asking the client about the
             -- source first: on a fresh cache it has no answer yet, and a piece
             -- skipped for that would stay off until something else redressed.
-            if redress and piece.state ~= "unavailable"
-                and LuckysWardrobe.PreviewSlots:IsSlotShown(piece.slot) then
-                model:TryOn(piece.sourceID)
+            for index = 1, #places do
+                local piece = shownPieces[index]
+                if piece.state ~= "unavailable" and LuckysWardrobe.PreviewSlots:IsSlotShown(piece.slot) then
+                    model:TryOn(piece.sourceID)
+                end
             end
         end
 
@@ -1995,37 +1788,8 @@ function ExtraSets:CreatePage(wardrobe)
             overflowText:SetFormattedText(S.piecesNotShown, leftOff)
         end
 
-        if redress then refreshCamera() end
+        if redress then ui.RefreshCamera() end
         LuckysWardrobe.Perf:End("set displayed")
-    end
-
-    -- The first dress after a show goes onto a figure that is still loading,
-    -- and is dropped with it, so the set on screen is dressed again once the
-    -- figure lands. A frame later rather than here: pieces put on while the
-    -- load is still settling are wiped with it, the same reason the tooltip
-    -- preview waits a frame before dressing. The loads that come of dressing
-    -- are left alone, or every piece going on would strip and redress in a
-    -- loop.
-    model:SetScript("OnModelLoaded", function(self)
-        self.OnModelLoaded(self)
-        if not modelLoading then return end
-        modelLoading = false
-        C_Timer.After(0, function()
-            dressedKey = nil
-            displayEntry(selectedEntry)
-        end)
-    end)
-
-    local function refreshVisibleSelection()
-        scrollBox:ForEachFrame(function(button)
-            local entry = button:GetElementData()
-            button.SelectedTexture:SetShown(selectedEntry and entry.key == selectedEntry.key)
-        end)
-    end
-
-    local function selectEntry(entry)
-        displayEntry(entry)
-        refreshVisibleSelection()
     end
 
     -- The colourways behind a row, one tooltip line each, named the way the
@@ -2040,7 +1804,6 @@ function ExtraSets:CreatePage(wardrobe)
 
     local view = CreateScrollBoxListLinearView()
     view:SetElementInitializer("WardrobeSetsScrollFrameButtonTemplate", function(button, entry)
-        local complete = ExtraSets.IsComplete(entry)
         button.Name:SetText(entry.name)
 
         -- A row standing for several colourways counts them in the corner, which
@@ -2070,34 +1833,15 @@ function ExtraSets:CreatePage(wardrobe)
         else
             button.Label:SetText(S.pieceUnavailableShort)
         end
-        Utils.ColourSetName(button, complete, entry.collected)
 
         local firstPiece = entry.pieces[1]
-        button.IconFrame.Icon:SetTexture(
-            firstPiece and firstPiece.state ~= "unavailable"
-                and C_TransmogCollection.GetSourceIcon(firstPiece.sourceID)
-            or QUESTION_MARK_ICON
-        )
-        button.IconFrame.Icon:SetDesaturated(entry.collected == 0)
-        button.IconFrame.Cover:SetShown(not complete)
-        button.IconFrame.Favorite:Hide()
-        button.New:Hide()
-        LuckysWardrobe.TrackedAppearances:MarkSet(button, ExtraSets.MissingSources(entry))
-        button.SelectedTexture:SetShown(selectedEntry and entry.key == selectedEntry.key)
-
-        local showProgress = not entry.loading and entry.collected > 0 and not complete
-        button.ProgressBar:SetShown(showProgress)
-        if showProgress then button.ProgressBar:SetWidth(204 * entry.collected / entry.total) end
-
-        button:SetScript("OnClick", function(_, buttonName)
-            if buttonName ~= "LeftButton" then return end
-            if LuckysWardrobe.SetTracking:HandlesShiftClick(buttonName) then
-                ExtraSets:TrackMissing(entry)
-                return
-            end
-            selectEntry(entry)
-            PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
-        end)
+        ui.FillRow(button, entry, {
+            icon = firstPiece and firstPiece.state ~= "unavailable"
+                and C_TransmogCollection.GetSourceIcon(firstPiece.sourceID),
+            complete = ExtraSets.IsComplete(entry),
+            missing = ExtraSets.MissingSources(entry),
+            track = function() ExtraSets:TrackMissing(entry) end,
+        })
         button.IconFrame:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(entry.name)
@@ -2114,10 +1858,9 @@ function ExtraSets:CreatePage(wardrobe)
             end
             GameTooltip:Show()
         end)
-        button.IconFrame:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end)
     view:SetPadding(0, 0, 44, 0, 0)
-    ScrollUtil.InitScrollBoxListWithScrollBar(scrollBox, scrollBar, view)
+    ScrollUtil.InitScrollBoxListWithScrollBar(ui.scrollBox, ui.scrollBar, view)
 
     local function refresh()
         LuckysWardrobe.Perf:Begin("page refresh")
@@ -2130,30 +1873,20 @@ function ExtraSets:CreatePage(wardrobe)
         )
         local entries = ExtraSets.BuildRows(matching)
 
-        if selectedEntry then
-            local selectedKey = selectedEntry.key
-            selectedEntry = nil
-            for _, entry in ipairs(entries) do
-                if entry.key == selectedKey then
-                    selectedEntry = entry
-                    break
-                end
-            end
-        end
-        selectedEntry = selectedEntry or entries[1]
+        ui.KeepSelection(entries)
 
         LuckysWardrobe.Perf:Begin("list filled")
-        scrollBox:SetDataProvider(CreateDataProvider(entries), ScrollBoxConstants.RetainScrollPosition)
+        ui.scrollBox:SetDataProvider(CreateDataProvider(entries), ScrollBoxConstants.RetainScrollPosition)
         LuckysWardrobe.Perf:End("list filled")
 
         if not LuckysWardrobe.ExtraSetsCatalog:IsReady() then
-            emptyText:SetText(S.building)
+            ui.emptyText:SetText(S.building)
         elseif #allEntries == 0 then
-            emptyText:SetText(S.empty)
+            ui.emptyText:SetText(S.empty)
         else
-            emptyText:SetText(S.noResults)
+            ui.emptyText:SetText(S.noResults)
         end
-        emptyText:SetShown(#entries == 0)
+        ui.emptyText:SetShown(#entries == 0)
 
         -- Like the Sets tab, the progress bar counts what the filters leave
         -- on screen, not the whole catalogue.
@@ -2164,7 +1897,7 @@ function ExtraSets:CreatePage(wardrobe)
         end
         progressBar:SetValue(completed)
         progressBar.text:SetFormattedText(S.progress, completed, #narrowed)
-        displayEntry(selectedEntry)
+        ui.Display(ui.selected)
         LuckysWardrobe.Perf:End("page refresh")
     end
 
@@ -2255,14 +1988,6 @@ function ExtraSets:CreatePage(wardrobe)
         if page:IsShown() then rebuildNow() end
     end)
 
-    -- A changed slot choice outdates whatever the model is wearing, wherever
-    -- it was changed from, so the memory of what it wears goes even while the
-    -- page is off screen and the set on screen is dressed again on the spot.
-    LuckysWardrobe.PreviewSlots:OnChanged(function()
-        dressedKey = nil
-        if page:IsShown() then displayEntry(selectedEntry) end
-    end)
-
     searchBox:HookScript("OnTextChanged", refresh)
     page:SetScript("OnShow", function(self)
         -- TRANSMOG_COLLECTION_UPDATED is the one that means the collection
@@ -2282,46 +2007,31 @@ function ExtraSets:CreatePage(wardrobe)
         self:SetScript("OnUpdate", nil)
         -- A page that leaves the screen mid-hover would otherwise keep the
         -- tooltip, and Tab would still be cycling it from another tab.
-        hidePieceTooltip()
+        ui.HidePieceTooltip()
     end)
     page:SetScript("OnEvent", function(_, event)
         LuckysWardrobe.Perf:Count("event " .. event)
         queueRebuild()
     end)
     page.Refresh = rebuildNow
-    page.RefreshCameras = refreshCamera
-    page.SelectedEntry = function() return selectedEntry end
-    page.OnSearchUpdate = function() end
+    page.SelectedEntry = function() return ui.selected end
     -- Blizzard retries this every frame until it answers true, so a version of
     -- it that never does, or that makes the client change the model again,
     -- would cost a full redress on every frame. The counter says which.
+    local changeModel = page.OnUnitModelChangedEvent
     page.OnUnitModelChangedEvent = function()
         LuckysWardrobe.Perf:Count("model change handled")
-        if not IsUnitModelReadyForUI("player") then
-            LuckysWardrobe.Perf:Count("model change deferred")
-            return false
-        end
-
-        model:RefreshUnit()
-        model.cameraID = nil
-        model:UpdatePanAndZoomModelType()
-        -- A fresh model wears nothing, whatever it was showing before.
-        dressedKey = nil
-        displayEntry(selectedEntry)
-        return true
+        local changed = changeModel()
+        if not changed then LuckysWardrobe.Perf:Count("model change deferred") end
+        return changed
     end
 
     LuckysWardrobe.EllesmereSkin.Apply(function(skin)
-        skin.Inset(leftInset)
-        skin.Inset(rightInset)
-        skin.EditBox(searchBox)
         skin.Dropdown(filterButton)
         skin.Dropdown(variantDropdown)
-        skin.ScrollBar(scrollBar)
         LuckysWardrobe.EllesmereSkin.ProgressBar(skin, progressBar)
     end)
 
-    page:Hide()
     LuckysWardrobe.DevLog("Extra Sets page built; model level=" .. model:GetFrameLevel()
         .. " details level=" .. detailsFrame:GetFrameLevel())
     return page

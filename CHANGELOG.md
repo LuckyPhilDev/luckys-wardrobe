@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Improved
+- **Extra Sets and Custom Sets** The two pages now share the code that draws them, so a fix to one reaches the other. Nothing should look different.
+
 ### Fixed
 - **Custom Sets search** Searching for a word such as raid, pvp or an expansion name now finds outfits with that word in their name, instead of an empty list.
 - **Set Tracker** Looting and using items in a dungeon or raid no longer makes the open tracker read every set again each time, which could cause a stutter.

@@ -40,6 +40,7 @@ features\journal\SetTracking.lua
 features\journal\TrackedAppearances.lua
 features\journal\WowheadLink.lua
 features\journal\EllesmereSkin.lua
+features\journal\SetPage.lua
 features\journal\ExtraSets.lua
 features\journal\CustomSets.lua
 features\journal\RaidSetGrid.lua
