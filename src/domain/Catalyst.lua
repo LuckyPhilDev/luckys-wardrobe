@@ -179,7 +179,10 @@ function Catalyst:Init()
     events:RegisterEvent("BAG_UPDATE_DELAYED")
     events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
     events:RegisterEvent("TRANSMOG_COLLECTION_UPDATED")
-    events:SetScript("OnEvent", function()
+    events:SetScript("OnEvent", function(_, event)
+        -- Without that addon nothing held changes the list, so a bag update is no
+        -- reason to read every set again.
+        if event ~= "TRANSMOG_COLLECTION_UPDATED" and not Catalyst:IsAvailable() then return end
         Catalyst:ForgetHeldTargets()
         LuckysWardrobe.SetCompletion:RedrawIfShown()
     end)

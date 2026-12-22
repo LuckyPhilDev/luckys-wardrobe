@@ -1192,12 +1192,20 @@ function SetCompletion:Refresh()
     end
 end
 
---- Redraw for something that changed outside the collection, like the bags. The
---- set data is untouched by that, so only what is on screen is rebuilt.
+-- Collecting a piece or picking up an item changes what is on screen. A redraw
+-- reads every set and clearing an instance asks for this many times over, so it
+-- waits for the run of them to finish.
+local refreshPending
 function SetCompletion:RedrawIfShown()
-    if panel and panel:IsShown() then
-        self:Draw()
-    end
+    if refreshPending or not (panel and panel:IsShown()) then return end
+
+    refreshPending = true
+    C_Timer.After(1, function()
+        refreshPending = false
+        if panel:IsShown() then
+            SetCompletion:Draw()
+        end
+    end)
 end
 
 --- Draw attention to a piece that has just dropped. Redraws so the panel picks it
@@ -1291,7 +1299,6 @@ end
 -- The instance the panel last opened for, so releasing and running back in doesn't
 -- reopen a panel the player has closed.
 local shownForInstance
-local refreshPending
 
 local function instanceKey(instance)
     return instance and ("%s|%s"):format(instance.name or "", instance.difficulty or "")
@@ -1327,20 +1334,6 @@ local function scanOnEntry()
     if found > 0 then
         SetCompletion:ShowExpanded()
     end
-end
-
--- Collecting a piece changes the counts on screen, and clearing an instance fires
--- this many times over, so the redraw waits for the run of them to finish.
-local function queueRefresh()
-    if refreshPending or not (panel and panel:IsShown()) then return end
-
-    refreshPending = true
-    C_Timer.After(1, function()
-        refreshPending = false
-        if panel:IsShown() then
-            SetCompletion:Draw()
-        end
-    end)
 end
 
 --- Do again exactly what walking in does, without walking back out first.
@@ -1389,7 +1382,7 @@ function SetCompletion:Init(database)
         else
             -- What is missing has changed, so anything derived from it is stale.
             SetCompletion:ForgetWantedPieces()
-            queueRefresh()
+            SetCompletion:RedrawIfShown()
         end
     end)
 end

@@ -10,9 +10,10 @@ local devLogs = {}
 LuckysWardrobe = { DevLog = function(message) devLogs[#devLogs + 1] = message end }
 
 local ROGUE = 4
+local onEvent
 _G.UnitClass = function() return "Rogue", "ROGUE", ROGUE end
 _G.CreateFrame = function()
-    return { RegisterEvent = function() end, SetScript = function() end }
+    return { RegisterEvent = function() end, SetScript = function(_, _, fn) onEvent = fn end }
 end
 
 -- Two bag slots and one worn slot, which is the shortest inventory that still
@@ -192,5 +193,18 @@ assert(scans == 1, "read the player's gear again for an answer it already had")
 Catalyst:ForgetHeldTargets()
 Catalyst:GetHeldTargets()
 assert(scans == 2, "kept a stale answer after what the player holds changed")
+
+-- A redraw reads every set, so bag updates only ask for one while there is an
+-- addon to say what the bags could become. A change to the collection always does.
+local redraws = 0
+LuckysWardrobe.SetCompletion = { RedrawIfShown = function() redraws = redraws + 1 end }
+Catalyst:Init()
+onEvent(nil, "BAG_UPDATE_DELAYED")
+assert(redraws == 1, "a bag update should redraw with catalyst data to show")
+_G.TransmogUpgradeMaster_API = nil
+onEvent(nil, "BAG_UPDATE_DELAYED")
+assert(redraws == 1, "a bag update should not redraw with no catalyst data")
+onEvent(nil, "TRANSMOG_COLLECTION_UPDATED")
+assert(redraws == 2, "a collection change should always redraw")
 
 print("Lucky's Wardrobe catalyst tests passed")

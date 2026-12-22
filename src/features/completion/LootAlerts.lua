@@ -152,6 +152,9 @@ function LootAlerts:Init(database)
     local events = CreateFrame("Frame")
     events:RegisterEvent("CHAT_MSG_LOOT")
     events:SetScript("OnEvent", function(_, _, message)
+        -- The game can hide chat text from addons in raids and keys, and reading
+        -- hidden text is an error.
+        if issecretvalue(message) then return end
         handleLootMessage(message)
     end)
 end

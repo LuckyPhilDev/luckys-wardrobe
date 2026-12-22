@@ -1,4 +1,4 @@
--- luacheck: globals C_Container C_TransmogCollection C_TransmogSets CreateFrame GetInventoryItemLink GetTime INVSLOT_FIRST_EQUIPPED INVSLOT_LAST_EQUIPPED LOOT_ITEM_PUSHED_SELF LOOT_ITEM_PUSHED_SELF_MULTIPLE LOOT_ITEM_SELF LOOT_ITEM_SELF_MULTIPLE LuckySound LuckysWardrobe NUM_BAG_SLOTS SOUNDKIT TransmogUpgradeMaster_API UnitClass UNKNOWN
+-- luacheck: globals C_Container C_TransmogCollection C_TransmogSets CreateFrame GetInventoryItemLink GetTime issecretvalue INVSLOT_FIRST_EQUIPPED INVSLOT_LAST_EQUIPPED LOOT_ITEM_PUSHED_SELF LOOT_ITEM_PUSHED_SELF_MULTIPLE LOOT_ITEM_SELF LOOT_ITEM_SELF_MULTIPLE LuckySound LuckysWardrobe NUM_BAG_SLOTS SOUNDKIT TransmogUpgradeMaster_API UnitClass UNKNOWN
 
 -- Covers what decides an alert: whose loot it is, whether the item finishes a
 -- tracked set, which way the alert speaks, and what happens when the catalyst
@@ -88,6 +88,9 @@ local settings = {
 LuckysWardrobe.LootAlerts:Init(settings)
 assert(registered, "the loot handler was never registered")
 
+local SECRET = {}
+_G.issecretvalue = function(value) return value == SECRET end
+
 local function loot(message)
     played, printed, flashed = {}, {}, {}
     clock = clock + 100
@@ -104,6 +107,10 @@ assert(#played == 1, "the pushed-item form should alert too")
 
 loot("You receive loot: |Hitem:100|h[Wanted]|hx2.")
 assert(#played == 1, "the multiple form should alert too")
+
+-- Text the game hides from addons is left unread.
+loot(SECRET)
+assert(#played == 0, "hidden loot text alerted")
 
 -- Someone else's loot is not the player's business.
 loot("Grazzik receives loot: |Hitem:100|h[Wanted]|h.")
