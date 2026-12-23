@@ -69,14 +69,31 @@ end
 -- Sets that give a raid difficulty as their description without being raid
 -- sets: Blizzard reuses "Normal" for a handful of event and scenario rewards,
 -- and nothing else in the set data tells them apart from real tier.
--- Keyed by label rather than set ID because each of these families exists once
--- per armour type, so the IDs differ per class while the label is shared.
--- The labels are localised, so this only takes effect on an English client.
+-- The labels are in the player's language, so known sets go by ID. The label
+-- catches a set added to one of these families later, on English clients.
 local nonRaidLabels = {
     ["Darkmoon Faire"] = true,
     ["Time's Keeper"] = true,
     ["Legion: Assaults"] = true,
 }
+
+local function idSet(ids)
+    local set = {}
+    for _, id in ipairs(ids) do set[id] = true end
+    return set
+end
+
+-- Both lists come from the game's TransmogSet and TransmogSetGroup tables: the sets
+-- in the groups above, and the sets with Heritage in their English name.
+local nonRaidSetIDs = idSet({
+    359, 360, 854, 855, 856, 857, 858, 859, 860, 861, 1424, 1425, 1426, 1427,
+    1428, 1429, 1430, 1431, 1456, 1457, 1458, 1459, 4330, 4399, 4400, 4401,
+})
+local heritageSetIDs = idSet({
+    1522, 1523, 1524, 1525, 1679, 1680, 1681, 1682, 1741, 1742, 1803, 1804, 1828, 1829,
+    1976, 1977, 1980, 1981, 2830, 2831, 2832, 2833, 2834, 2835, 3700, 3701, 3702, 4331,
+    4462, 4463, 4464, 5381, 5382,
+})
 
 --- Whether a set's description names a raid difficulty, which is what marks it
 --- as tier. Wrath era tier puts the difficulty inside the raid size, as in
@@ -106,10 +123,10 @@ local function isShopText(text)
 end
 
 -- Heritage armour is named "Heritage of ..." and carries its race, not a
--- source, in its description. The name is localised, so like the label
--- exceptions above this only takes effect on an English client.
-local function isHeritageName(name)
-    return name ~= nil and string.find(name, "Heritage", 1, true) ~= nil
+-- source, in its description. The name is in the player's language, so known sets
+-- go by ID and the name only catches later ones on English clients.
+local function isHeritage(set)
+    return heritageSetIDs[set.setID] or set.name ~= nil and string.find(set.name, "Heritage", 1, true) ~= nil
 end
 
 -- Source category for a set from Blizzard's official list. Order matters: the
@@ -122,9 +139,9 @@ function SetSources:Classify(set)
         return SetSources.COVENANT
     elseif isShopText(set.label) or isShopText(set.description) then
         return SetSources.TRADING_POST
-    elseif isHeritageName(set.name) then
+    elseif isHeritage(set) then
         return SetSources.HERITAGE
-    elseif self:IsRaidDifficulty(set.description) and not (set.label and nonRaidLabels[set.label]) then
+    elseif self:IsRaidDifficulty(set.description) and not nonRaidSetIDs[set.setID] and not (set.label and nonRaidLabels[set.label]) then
         return SetSources.RAID
     elseif set.classMask == 0 then
         -- Wearable by every class, which is what the outfit collections are.

@@ -76,6 +76,12 @@ assertClassifies(SetSources.MISC,
 assertClassifies(SetSources.COSMETIC,
     { setID = 2602, label = "Darkmoon Faire", description = "Normal", classMask = 0 },
     "a non-raid label is excluded from Raid despite its difficulty description")
+assertClassifies(SetSources.HERITAGE,
+    { setID = 1679, name = "Erbe der Dunkeleisenzwerge", description = "Dunkeleisenzwerg", classMask = 0 },
+    "a heritage set is Heritage in any language")
+assertClassifies(SetSources.MISC,
+    { setID = 1456, label = "Zeithüter", description = "Mythisch", classMask = 35 },
+    "a non-raid set is excluded from Raid in any language")
 assertClassifies(SetSources.COSMETIC,
     { setID = 2603, classMask = 0 },
     "wearable by every class is an outfit collection")
