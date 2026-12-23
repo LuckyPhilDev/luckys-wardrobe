@@ -390,6 +390,12 @@ inCombat = false
 OutfitBar:Toggle()
 assert(panel:IsShown(), "and opens again once the fight is over")
 
+-- It cannot be hidden once a fight is under way, so it goes as one starts.
+assert(panel.events.PLAYER_REGEN_DISABLED, "the bar listens for a fight starting")
+panel.scripts.OnEvent(panel, "PLAYER_REGEN_DISABLED")
+assert(not panel:IsShown(), "and closes before it can no longer be closed")
+OutfitBar:Toggle()
+
 assert(panel.events.SPELL_UPDATE_COOLDOWN, "the bar listens for the shared outfit cooldown")
 assert(tile(FIRST).cooldown and tile(FIRST).cooldown.durationObject == cooldownDuration,
     "opening the bar initializes its cooldown display")

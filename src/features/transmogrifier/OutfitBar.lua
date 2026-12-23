@@ -340,11 +340,16 @@ local function buildPanel()
 
     panel:RegisterEvent("TRANSMOG_OUTFITS_CHANGED")
     panel:RegisterEvent("TRANSMOG_DISPLAYED_OUTFIT_CHANGED")
+    panel:RegisterEvent("PLAYER_REGEN_DISABLED")
     panel:RegisterEvent("PLAYER_REGEN_ENABLED")
     panel:RegisterEvent("SPELL_UPDATE_COOLDOWN")
     panel:SetScript("OnEvent", function(_, event)
         if event == "SPELL_UPDATE_COOLDOWN" then
             refreshCooldowns()
+        elseif event == "PLAYER_REGEN_DISABLED" then
+            -- The last moment it can go: holding secure tiles, the window cannot be
+            -- hidden once the fight is under way, by its own countdown or by hand.
+            panel:Hide()
         else
             refresh()
         end
