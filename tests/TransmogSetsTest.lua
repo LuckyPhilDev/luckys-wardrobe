@@ -326,6 +326,8 @@ local dated = { { setID = 1, expansionID = 0 }, { setID = 2, expansionID = 1 } }
 local ticked = { [0] = true, [1] = true }
 assert(#TransmogSets.SetsFromExpansions(dated, ticked) == 2,
     "with nothing searched for, the ticked boxes decide alone")
+assert(#TransmogSets.SetsFromExpansions({ { setID = 3, expansionID = 99 }, { setID = 4 } }, ticked) == 2,
+    "a set from an expansion with no checkbox stays on the list")
 local searched = TransmogSets.SetsFromExpansions(dated, ticked, function(set)
     return set.expansionID == 1
 end)

@@ -1034,6 +1034,19 @@ assert(bySize[1].key == 21, "a set with nothing resolvable shows no pieces and l
 assert(bySize[2].key == 20 and bySize[3].key == 500, "equal sizes keep their catalogue order")
 assert(ExtraSets.SortEntries(entries, "pieces", "descending")[1].key == 500,
     "descending puts the biggest sets first")
+
+-- Three entries are too few to show a comparison that breaks the sort itself.
+do
+    local many = {}
+    for index = 1, 60 do
+        many[index] = { name = ("Set %02d"):format(index * 37 % 61), total = 1, missing = 0 }
+    end
+    local descending = ExtraSets.SortEntries(many, "name", "descending")
+    for index = 2, #descending do
+        assert(descending[index].name < descending[index - 1].name,
+            "a long list is in full order when sorting descending")
+    end
+end
 assert(entries[1].key == 20, "piece sorting never mutates the source list either")
 
 -- A set that comes in several colourways is one row saying how many, so the

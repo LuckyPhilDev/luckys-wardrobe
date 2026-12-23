@@ -1231,6 +1231,9 @@ function ExtraSets.SortEntries(entries, mode, direction)
         decorated[index] = { entry = entry, order = index }
     end
     table.sort(decorated, function(left, right)
+        -- Swapped rather than answered with "not before", which calls an entry
+        -- ahead of itself and leaves the list out of order.
+        if descending then left, right = right, left end
         local before
         if mode == "name" then
             if left.entry.name ~= right.entry.name then
@@ -1262,7 +1265,6 @@ function ExtraSets.SortEntries(entries, mode, direction)
                 before = left.order < right.order
             end
         end
-        if descending then return not before end
         return before
     end)
 

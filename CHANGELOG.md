@@ -5,6 +5,8 @@
 ### Fixed
 - **Custom Sets search** Searching for a word such as raid, pvp or an expansion name now finds outfits with that word in their name, instead of an empty list.
 - **Set Tracker** Looting and using items in a dungeon or raid no longer makes the open tracker read every set again each time, which could cause a stutter.
+- **Sort Direction: Descending** The Sets and Extra Sets lists are now in the right order. Most longer lists came out jumbled.
+- **Sets from a new expansion** Stay on the Sets lists when a patch adds an expansion the filter has no box for yet, instead of vanishing.
 - **Outfit bar** Closes as a fight starts, instead of being stuck open until the fight ends.
 - **Set piece alerts** Loot messages the game hides from addons are skipped instead of causing an error.
 

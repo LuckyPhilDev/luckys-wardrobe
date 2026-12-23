@@ -74,7 +74,8 @@ function TransmogSets.WearableSets(sets, canWearSet)
 end
 
 -- The sets from the expansions still ticked. shownExpansions is keyed by
--- Blizzard's expansionID, which the client hands out with every set.
+-- Blizzard's expansionID, which the client hands out with every set. A set from
+-- an expansion this version has no box for is kept, not hidden with no way back.
 --
 -- matchesSearch, where given, narrows the list a second time to whatever the
 -- search box was told. It is injected rather than read here so the rules stay
@@ -82,7 +83,7 @@ end
 function TransmogSets.SetsFromExpansions(sets, shownExpansions, matchesSearch)
     local kept = {}
     for _, set in ipairs(sets) do
-        if shownExpansions[set.expansionID] and (not matchesSearch or matchesSearch(set)) then
+        if shownExpansions[set.expansionID] ~= false and (not matchesSearch or matchesSearch(set)) then
             kept[#kept + 1] = set
         end
     end

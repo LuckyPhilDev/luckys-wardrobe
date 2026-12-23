@@ -148,6 +148,13 @@ local withClassic = browser:FilterAndSort({
 assert(#withClassic == 2, "a Classic set survives the default filter, got " .. #withClassic)
 assert(withClassic[2].setID == 1, "and sorts oldest last")
 
+local withUnknown = browser:FilterAndSort({
+    { setID = 1, expansionID = 99, favorite = false },
+    { setID = 2, favorite = false },
+    { setID = 3, expansionID = 2, favorite = false },
+})
+assert(#withUnknown == 3, "a set from an expansion with no checkbox stays on the list")
+
 local withFavorite = browser:FilterAndSort({
     { setID = 1, expansionID = 1, favorite = false },
     { setID = 2, expansionID = 1, favorite = true },
@@ -273,6 +280,15 @@ local descending = browser:FilterAndSort({
 })
 assert(descending[1].setID == 2, "keep favourites on top when sorting descending")
 assert(descending[2].setID == 1, "reverse the remaining sets when sorting descending")
+
+-- Three sets are too few to show a comparison that breaks the sort itself.
+local many = {}
+for index = 1, 60 do many[index] = { setID = 1000 + index * 37 % 61, expansionID = 1, favorite = false } end
+local manyDescending = browser:FilterAndSort(many)
+for index = 2, #manyDescending do
+    assert(manyDescending[index].setID > manyDescending[index - 1].setID,
+        "a long list is in full order when sorting descending")
+end
 directionSetters.Ascending()
 
 sortSetters.Completion()

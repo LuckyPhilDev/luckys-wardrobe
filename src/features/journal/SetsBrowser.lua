@@ -58,7 +58,8 @@ local function isFavorite(set, favorites)
 end
 
 local function releaseOrder(left, right)
-    if left.expansionID ~= right.expansionID then return left.expansionID > right.expansionID end
+    local leftExpansion, rightExpansion = left.expansionID or 0, right.expansionID or 0
+    if leftExpansion ~= rightExpansion then return leftExpansion > rightExpansion end
     local leftPatch, rightPatch = left.patchID or 0, right.patchID or 0
     if leftPatch ~= rightPatch then return leftPatch > rightPatch end
     local leftUiOrder, rightUiOrder = left.uiOrder or 0, right.uiOrder or 0
@@ -233,7 +234,8 @@ function SetsBrowser:FilterAndSort(sets)
     local narrowedTo = SetSearch.Narrowing()
     for _, set in ipairs(sets) do
         local source = SetSources:Classify(set)
-        if state.expansions[set.expansionID] and state.sources[source]
+        -- An expansion this version has no box for is kept, not hidden with no way back.
+        if state.expansions[set.expansionID] ~= false and state.sources[source]
             and SetSearch.Matches(narrowedTo, set.expansionID,
                 source == SetSources.PVP, source == SetSources.RAID) then
             result[#result + 1] = set
@@ -241,18 +243,19 @@ function SetsBrowser:FilterAndSort(sets)
     end
 
     table.sort(result, function(left, right)
-        local before
+        local descending = state.sortDirection == "descending"
         if state.sortMode == "completion" then
+            -- Swapped rather than answered with "not before", which calls a set
+            -- ahead of itself and leaves the list out of order.
+            if descending then left, right = right, left end
             local leftCounts = completionCounts(left.setID, counts)
             local rightCounts = completionCounts(right.setID, counts)
             local leftMissing = leftCounts.total - leftCounts.collected
             local rightMissing = rightCounts.total - rightCounts.collected
             if leftMissing ~= rightMissing then
-                before = leftMissing < rightMissing
+                return leftMissing < rightMissing
             elseif leftCounts.total ~= rightCounts.total then
-                before = leftCounts.total > rightCounts.total
-            else
-                before = releaseOrder(left, right)
+                return leftCounts.total > rightCounts.total
             end
         else
             -- Favourites lead the default order in both directions. Completion sorts strictly by
@@ -260,10 +263,9 @@ function SetsBrowser:FilterAndSort(sets)
             local leftFavorite = isFavorite(left, favorites)
             local rightFavorite = isFavorite(right, favorites)
             if leftFavorite ~= rightFavorite then return leftFavorite end
-            before = releaseOrder(left, right)
+            if descending then left, right = right, left end
         end
-        if state.sortDirection == "descending" then return not before end
-        return before
+        return releaseOrder(left, right)
     end)
     return result
 end
